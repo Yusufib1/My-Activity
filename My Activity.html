@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Daily Activity - Engineering</title>
+  <meta Name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      background-color: rgb(6, 48, 84);
+      color: rgb(255, 255, 255);
+      font-family: Arial, sans-serif;
+      margin: 0;
+      padding: 0px;
+    }
+    h2 { 
+      text-align: center; 
+      padding: 15px;
+      margin: 0 auto;
+      color:rgb(255, 255, 255);
+      height:50px;
+    }
+    form {
+      background-color: rgba(11, 193, 217, 0.705);
+      padding: 20px;
+      border-radius: 10px;
+      max-width: 600px;
+      margin: 0 auto;
+      color:rgb(255, 255, 255);
+      height:100%;
+      font-size: 1em;
+    }
+    input, textarea, select {
+      width: 100%;
+      margin-bottom: 0px;
+      background-color: rgb(255, 255, 255);
+      padding: 8px;
+      border: none;
+      border-radius: 4px;
+      font-size: 0.8em;
+      color: black;
+      height: 30px;
+      margin-top: 0px;
+    }
+    .button-group {
+      display: flex;
+      justify-content: space-between; /* Ini sudah benar */
+      gap: 5px;
+      margin: 0px;
+      padding: 0px;
+      width: 100%; /* Ubah dari 50% ke 100% agar tombol memenuhi lebar form */
+    }
+
+    button {
+      padding: 10px 10px;
+      margin:0px;
+      background-color: rgb(255, 255, 255);/*warna tombol*/
+      color: rgb(0, 0, 0);
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      font-weight: bold;
+      font-size: 0.8em;
+      flex: 1;
+    }
+    button:hover { background-color: #61ff79; }
+    .flex-row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 0px;
+    }
+    .flex-row > div { flex: 1; }
+    @media (max-width: 600px) {
+      form { padding: 15px; }
+      h2 { font-size: 1.2em; }
+      .button-group, .flex-row { flex-direction: column; }
+    }
+    .input-group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.large-textarea {
+  height: 50px;
+}
+
+input[type="file"] {
+  font-size: 0.8em;
+  padding: 4px;
+  background-color: white;
+  border-radius: 4px;
+  border: none;
+  color: black;
+}
+#log {
+  height: 230px; /* Atur sesuai kebutuhan, misal 400px jika perlu lebih tinggi */
+}
+
+  </style>
+  <script src=
+  "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js">
+  </script>
+</head>
+
+<!-- Modal -->
+<div id="addModal" 
+style=
+"display:none; 
+position:fixed; 
+top:0; left:0; 
+width:100%; 
+height:100%; 
+background:rgba(0,0,0,0.5);">
+  <div style=
+  "background:rgb(8, 141, 159); 
+  color:rgb(255, 255, 255); 
+  padding:20px; 
+  max-width:400px; 
+  margin:100px auto; 
+  border-radius:10px;">
+    <h3>Add New Item</h3>
+    Name: <input type="text" id="newName"><br>
+    Area: <input type="text" id="newArea"><br>
+    Machine: <input type="text" id="newMachine"><br><br>
+    <button onclick="saveNewItems()">Save</button>
+    <button onclick="closeModal()">Cancel</button>
+  </div>
+</div>
+
+<body>
+  <h2>DAILY ACTIVITY</h2>
+  <form id="activity-form">
+    <div class="flex-row">
+      <div>
+        Date: <input type="text" id="date" readonly><br>
+      </div>
+      <div>
+        Shift:
+        <select id="shift-dropdown">
+          <option value="Normal">--Select--</option> 
+          <option value="Normal">Normal</option> 
+          <option value="Morning">Morning</option>
+          <option value="Second">Second</option>
+          <option value="Night">Night</option>
+        </select>
+      </div>
+      <div>
+        Category:
+        <select id="category-dropdown">
+          <option value="Normal">--Select--</option> 
+          <option value="PM">PM</option>
+          <option value="Repair">Repair</option>
+          <option value="Project">Project</option>
+          <option value="Improvement">Improvement</option>
+          <option value="Document">Document</option>
+          <option value="Others">Others</option>
+
+        </select>
+      </div>
+    </div>
+    <div class="flex-row">
+      <div>
+        Name:
+        <select id="Name-dropdown">
+          <option value="">--Select--</option>
+        </select>
+      </div>
+      <div>
+        Area:
+        <select id="area-dropdown">
+          <option value="">--Select--</option>
+        </select>
+      </div>
+      <div>
+        Machine:
+        <select id="machine-dropdown">
+          <option value="">--Select--</option>
+        </select>
+      </div>
+    </div><br>
+    Status:
+    <select id="status">
+      <option value="Normal">--Select--</option> 
+      <option value="Open">Open</option>
+      <option value="Inprogress">Inprogress</option>
+      <option value="Closed">Closed</option>
+    </select><br>
+
+  <div class="flex-row">
+  <div class="input-group">
+    <label>Issue:</label>
+    <textarea id="Issue" class="full-width large-textarea"></textarea>
+    <input type="file" id="issueImage" accept="image/*" multiple onchange="previewIssueImages(this)">
+  </div>
+  <div class="input-group">
+    <label>Action:</label>
+    <textarea id="Action" class="full-width large-textarea"></textarea>
+    <input type="file" id="actionImage" accept="image/*" multiple onchange="previewActionImages(this)">
+  </div>
+  </div>
+  </div><br>
+
+  <div class="button-group">
+  <button type="submit">Save</button>
+  <button type="button" onclick="goToPrintPage()">Record</button>
+  <button type="button" onclick="printReport()">Print Report</button>
+  <button type="button" onclick="openModal()">Add Data</button>
+  </div>
+
+
+    <label for="log">Saved Data Log:</label>
+    <textarea id="log" readonly class="full-width"></textarea>
+  </form>
+
+  <script>
+    let savedDataList = [];
+
+    const today = new Date();
+    const formattedDate = today.getDate().toString().padStart(2, '0') + "/" + 
+    (today.getMonth() + 1).toString().padStart(2, '0') + "/" + today.getFullYear();
+    document.getElementById("date").value = formattedDate;
+
+    const NameDropdown = document.getElementById("Name-dropdown");
+
+    document.getElementById("activity-form").addEventListener("submit", function(e) {
+      e.preventDefault();
+      const data = {
+        date: document.getElementById("date").value,
+        shift: document.getElementById("shift-dropdown").value,
+        category: document.getElementById("category-dropdown").value,
+        Name: NameDropdown.value,
+        area: document.getElementById("area-dropdown").value,
+        machine: document.getElementById("machine-dropdown").value,
+        issue: document.getElementById("Issue").value,
+        action: document.getElementById("Action").value,
+        status: document.getElementById("status").value
+      };
+
+      if (!data.Name || !data.area || !data.machine) {
+        alert("Please select Name, Area, and Machine.");
+        return;
+      }
+      data.issueImages = issueImagesBase64;
+      data.actionImages = actionImagesBase64;
+
+      sendDataToSheet(data);
+    });
+
+    function sendDataToSheet(data) {
+    issueImagesBase64 = [];
+    document.getElementById("issueImage").value = "";
+    actionImagesBase64 = [];
+    document.getElementById("actionImage").value = "";
+    alert("Data saved locally!");
+    updateLog(data);
+    }
+
+    function updateLog(newData = null) {
+      if (newData) {
+        savedDataList.push(newData); // Tambah data baru jika ada
+        localStorage.setItem("savedDataList", JSON.stringify(savedDataList)); // Simpan ke localStorage
+      }
+
+      const log = document.getElementById("log");
+      log.value = ""; // Kosongkan log
+      savedDataList.forEach((data, index) => {
+        const logEntry = `#${index + 1}\nDate: ${data.date}, Shift: ${data.shift}, Name: ${data.Name}, Area: ${data.area}, Machine: ${data.machine}, Category: ${data.category}, Status: ${data.status}\nIssue: ${data.issue}\nAction: ${data.action}\n--------------------------\n`;
+        log.value += logEntry;
+      });
+      log.scrollTop = log.scrollHeight; // Scroll ke bawah otomatis
+    }
+
+    function goToPrintPage() {
+  if (savedDataList.length === 0) {
+    alert("No data to export!");
+    return;
+  }
+
+  const ws_data = [
+    ["No", "Date", "Shift", "Name", "Area", "Machine", "Category", "Status", "Issue", "Action"]
+  ];
+
+  savedDataList.forEach((data, index) => {
+    ws_data.push([
+      index + 1,
+      data.date,
+      data.shift,
+      data.Name,
+      data.area,
+      data.machine,
+      data.category,
+      data.status,
+      data.issue,
+      data.action
+    ]);
+  });
+
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.aoa_to_sheet(ws_data);
+  XLSX.utils.book_append_sheet(wb, ws, "Activity Report");
+  XLSX.writeFile(wb, "Daily_Activity_Log.xlsx"); 
+}
+
+    function openModal() {
+      document.getElementById("addModal").style.display = "block";
+    }
+
+    function closeModal() {
+      document.getElementById("addModal").style.display = "none";
+      document.getElementById("newName").value = "";
+      document.getElementById("newArea").value = "";
+      document.getElementById("newMachine").value = "";
+    }
+
+    function saveNewItems() {
+      const NameVal = document.getElementById("newName").value.trim();
+      const areaVal = document.getElementById("newArea").value.trim();
+      const machineVal = document.getElementById("newMachine").value.trim();
+
+      if (NameVal) addOptionToDropdown("Name-dropdown", NameVal);
+      if (areaVal) addOptionToDropdown("area-dropdown", areaVal);
+      if (machineVal) addOptionToDropdown("machine-dropdown", machineVal);
+
+      closeModal();
+    }
+
+    function addOptionToDropdown(dropdownId, value) {
+      const dropdown = document.getElementById(dropdownId);
+      const exists = Array.from(dropdown.options).some(opt => opt.value === value);
+      if (!exists) {
+        const opt = document.createElement("option");
+        opt.value = value;
+        opt.text = value;
+        dropdown.add(opt);
+        alert(`Added to ${dropdownId}: ${value}`);
+      } else {
+        alert(`${value} already exists in ${dropdownId}`);
+      }
+    }
+
+    window.onload = function() {
+      const saved = localStorage.getItem("savedDataList");
+      if (saved) {
+        savedDataList = JSON.parse(saved);
+        updateLog(); // Tampilkan log dari localStorage
+      }
+    }
+
+  async function printReport() {
+  if (savedDataList.length === 0) {
+    alert("No data to generate report.");
+    return;
+  }
+
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit: "mm", format: "a4" }); // A4 size
+
+  const selectedShift = document.getElementById("shift-dropdown").value;
+  const selectedName = document.getElementById("Name-dropdown").value;
+  const todayDate = document.getElementById("date").value;
+
+  if (selectedShift === "Normal") {
+    alert("Please select a valid Shift.");
+    return;
+  }
+
+  const filteredData = filterByShiftAndName(savedDataList, selectedShift, selectedName);
+  if (filteredData.length === 0) {
+    alert(`No data found for shift: ${selectedShift} ${selectedName ? "and name: " + selectedName : ""}`);
+    return;
+  }
+
+  let y = 35; // Mulai setelah header
+  addHeader(doc, todayDate);
+
+  doc.setFontSize(12);
+  const reportTitle = `ACTIVITY REPORT - Shift: ${selectedShift}${selectedName ? " - Name: " + selectedName : ""}`;
+  doc.text(reportTitle, 10, y);
+  y += 10;
+
+  for (const [index, data] of filteredData.entries()) {
+    const entry = `#${index + 1}
+  Date: ${data.date} Name: ${data.Name}, 
+  Area: ${data.area}, Machine: ${data.machine} Category: ${data.category}, Status: ${data.status}
+  Issue: ${data.issue}
+  Action: ${data.action}`;
+    const lines = doc.splitTextToSize(entry, 180);
+    const entryHeight = lines.length * 6;
+
+// Garis bawah header dengan square dot
+    
+    if (y + entryHeight > 277) { // Jika melewati batas margin
+      doc.addPage();
+      addHeader(doc, todayDate);
+      y = 35;
+    }
+
+    doc.text(lines, 10, y);
+    y += entryHeight + 5;
+
+    // Gambar Issue & Action jika ada
+    const maxImages = Math.max(
+      data.issueImages ? data.issueImages.length : 0,
+      data.actionImages ? data.actionImages.length : 0
+    );
+
+    if (maxImages > 0) {
+      doc.text("Before:", 10, y);
+      doc.text("After:", 110, y);
+      y += 5;
+
+      for (let i = 0; i < maxImages; i++) {
+        if (y + 40 > 277) {
+          doc.addPage();
+          addHeader(doc, todayDate);
+          y = 35;
+        }
+
+        if (data.issueImages && data.issueImages[i]) {
+          doc.addImage(data.issueImages[i], 'JPEG', 10, y, 40, 40);
+        }
+
+        if (data.actionImages && data.actionImages[i]) {
+          doc.addImage(data.actionImages[i], 'JPEG', 110, y, 40, 40);
+        }
+
+        y += 45;
+      }
+    }
+
+    if (y + 20 > 277) {
+      doc.addPage();
+      addHeader(doc, todayDate);
+      y = 35;
+    }
+
+    doc.setDrawColor(0);
+    doc.setLineWidth(0.3); // Tipis
+    doc.setLineDash([1, 0.5], 0); // Pola putus-putus: [panjang strip, jarak strip]
+    doc.line(10, y, 200, y); // Gambar garis putus-putus
+    doc.setLineDash([], 0); // Reset ke garis penuh
+    y += 5;
+
+  }
+
+  const filename = `Daily_Activity_Report_${selectedShift}${selectedName ? "_" + selectedName.replace(/\s+/g, "_") : ""}.pdf`;
+  doc.save(filename);
+}
+
+function filterByShiftAndName(dataList, shift, name) {
+  const result = [];
+  const now = new Date();
+  const hour = now.getHours();
+
+  dataList.forEach(data => {
+    const dataDateParts = data.date.split('/');
+    const dataDate = new Date(`${dataDateParts[2]}-${dataDateParts[1]}-${dataDateParts[0]}`);
+    const isToday = isSameDay(dataDate, now);
+
+    if (!isToday) return;
+
+    const shiftMatch = (
+      (shift === 'Normal' && hour >= 8 && hour <= 19) ||
+      (shift === 'Morning' && hour >= 7 && hour < 19) ||
+      (shift === 'Second' && hour >= 15 && hour < 23) ||
+      (shift === 'Night' && (hour >= 19 || hour < 7))
+    );
+
+    if (shiftMatch) {
+      if (name) {
+        if (data.Name === name) {
+          result.push(data);
+        }
+      } else {
+        result.push(data);
+      }
+    }
+  });
+
+  return result;
+}
+
+function isSameDay(d1, d2) {
+  return d1.getFullYear() === d2.getFullYear() &&
+         d1.getMonth() === d2.getMonth() &&
+         d1.getDate() === d2.getDate();
+}
+
+let issueImagesBase64 = []; // Array untuk 3 gambar issue
+let actionImagesBase64 = [];
+
+function previewIssueImages(input) {
+  issueImagesBase64 = []; // Reset setiap kali upload ulang
+
+  const files = input.files;
+  if (files.length > 3) {
+    alert("Please upload a maximum of 3 images for Issue.");
+    return;
+  }
+
+  const promises = [];
+  for (let i = 0; i < files.length; i++) {
+    const file = files[i];
+    const reader = new FileReader();
+
+    const promise = new Promise((resolve) => {
+      reader.onload = function(e) {
+        issueImagesBase64.push(e.target.result);
+        resolve();
+      };
+      reader.readAsDataURL(file);
+    });
+
+    promises.push(promise);
+  }
+
+  // Ensure all files processed
+  Promise.all(promises).then(() => {
+    console.log("All issue images loaded.");
+  });
+}
+function previewActionImages(input) {
+  actionImagesBase64 = []; // Reset
+
+  const files = input.files;
+  if (files.length > 3) {
+    alert("Please upload a maximum of 3 images for Action.");
+    return;
+  }
+
+  const promises = [];
+  for (let i = 0; i < files.length; i++) {
+    const file = files[i];
+    const reader = new FileReader();
+
+    const promise = new Promise((resolve) => {
+      reader.onload = function(e) {
+        actionImagesBase64.push(e.target.result);
+        resolve();
+      };
+      reader.readAsDataURL(file);
+    });
+
+    promises.push(promise);
+  }
+
+  Promise.all(promises).then(() => {
+    console.log("All action images loaded.");
+  });
+}
+function addHeader(doc, dateText) {
+  doc.setFontSize(25);
+  doc.setFont("helvetica", "bold");
+  doc.setTextColor(0, 102, 204); // Alcon biru
+  doc.text("     Alcon", 10, 15, { align: "left" });
+
+  doc.setFontSize(14);
+  doc.setFont("helvetica", "bold");
+  doc.setTextColor(0, 0, 0);
+  doc.text("       Business Use Only", 100, 15, { align: "center" });
+
+  doc.setFontSize(12);
+  doc.setFont("helvetica", "bold");
+  doc.setTextColor(0, 0, 0);
+  doc.text(`Date: ${dateText}`, 160, 15, { align: "left" });
+
+  doc.setFontSize(12);
+  doc.setFont("helvetica", "bold");
+  doc.text("TITLE: ACTIVITY REPORT", 105, 25, { align: "center" });
+
+  // Garis bawah header
+  doc.setLineWidth(0.5);
+  doc.line(10, 28, 200, 28);
+}
+
+</script>
+</body>
+</html>
